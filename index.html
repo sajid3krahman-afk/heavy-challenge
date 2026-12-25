@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heavy Challenge HQ</title>
+<meta name="claude:search" content="A 3D virtual office where animated coworkers sit at desks, walk around, take coffee breaks and play pool in a separate fun room. Each person has a status bubble showing what they are doing, with a team panel, XP levels and camera controls.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;font-family:Inter,system-ui,-apple-system,sans-serif;color:#1d2530;background:#cfe9ef}
+#stage{position:fixed;inset:0}
+#stage canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#stage canvas:active{cursor:grabbing}
+.panel{background:rgba(255,255,255,.92);border-radius:18px;box-shadow:0 10px 30px rgba(30,50,70,.18)}
+#top{position:fixed;left:16px;right:16px;top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.brand{padding:10px 16px;font:600 22px Fredoka,sans-serif;display:flex;gap:10px;align-items:baseline;pointer-events:auto}
+.brand span{font:500 14px Inter,sans-serif;color:#6b7785}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.chip{background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;box-shadow:0 4px 14px rgba(30,50,70,.12)}
+.chip span{font:700 16px Fredoka,sans-serif;color:#d9462a;margin-right:4px}
+#team{position:fixed;left:16px;top:84px;width:280px;max-height:calc(100% - 170px);overflow:auto;padding:10px}
+#team h2{font:600 18px Fredoka,sans-serif;margin:4px 8px 6px}
+.row{display:flex;gap:10px;align-items:center;width:100%;border:0;background:transparent;padding:7px 8px;border-radius:12px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.row:hover{background:rgba(31,125,120,.1)}
+.av{width:14px;height:14px;border-radius:50%;flex:none}
+.who{flex:1;min-width:0;display:flex;flex-direction:column}
+.who b{font-size:14px}.who small{color:#6b7785;font-size:13px}
+.who em{font-style:normal;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv{width:52px;flex:none;font-size:13px;text-align:right}
+.bar{display:block;height:6px;border-radius:9px;background:#e3ebee;overflow:hidden;margin-top:4px}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,#f2603f,#eeb13c)}
+#dock{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:6px;white-space:nowrap}
+#dock button{border:0;background:transparent;font:600 14px Inter,sans-serif;padding:0 14px;border-radius:12px;cursor:pointer;color:#1d2530;min-height:44px}
+#dock button.on,#dock button:hover{background:#1f7d78;color:#fff}
+button:focus-visible{outline:3px solid #f2603f}
+#score{position:fixed;top:84px;left:50%;transform:translateX(-50%);padding:10px 16px;font-weight:600;font-size:14px;max-width:min(640px,calc(100% - 620px));min-width:260px;text-align:center}
+#card{position:fixed;right:16px;top:84px;width:260px;padding:14px}
+#score[hidden],#card[hidden]{display:none}
+.ct{display:flex;gap:10px;align-items:center}.ct i{width:16px;height:16px;border-radius:50%}
+.ct b{display:block}.ct small{color:#6b7785}
+#cx{margin-left:auto;border:0;background:#eef3f5;border-radius:10px;width:44px;height:44px;font-size:22px;cursor:pointer}
+.cs{font-weight:600;margin:12px 0 4px}.cl{font-size:13px;color:#6b7785}
+#feed{position:fixed;right:16px;bottom:80px;width:270px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{background:#fff;border-radius:12px;border-left:5px solid #1f7d78;padding:9px 13px;box-shadow:0 8px 22px rgba(30,50,70,.18);font-size:13px;font-weight:500;transition:opacity .9s}
+.toast.out{opacity:0}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:600 20px Fredoka,sans-serif;background:#cfe9ef;z-index:5}
+@media(max-width:900px){
+  #score{max-width:calc(100% - 16px);width:max-content}
+  .chips .chip:nth-child(n+3){display:none}
+}
+@media(max-width:760px){
+  #team{left:8px;right:8px;width:auto;top:auto;bottom:74px;max-height:28%}
+  #card{top:140px;left:8px;right:8px;width:auto}
+  #score{top:130px}
+  #feed{display:none}
+  #dock{bottom:8px}#dock button{padding:0 9px;font-size:13px}
+}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<header id="top">
+  <div class="panel brand">Heavy Challenge HQ <span id="clock"></span></div>
+  <div class="chips">
+    <div class="chip"><span id="sWork">0</span>working now</div>
+    <div class="chip"><span id="sShip">0</span>shipped</div>
+    <div class="chip"><span id="sCoffee">0</span>coffee runs</div>
+    <div class="chip"><span id="sGames">0</span>pool games</div>
+  </div>
+</header>
+<aside id="team" class="panel"><h2>Team</h2><div id="list"></div></aside>
+<div id="score" class="panel" hidden></div>
+<div id="card" class="panel" hidden></div>
+<div id="feed"></div>
+<nav id="dock" class="panel" aria-label="Camera">
+  <button data-v="overview" class="on">Overview</button><button data-v="office">Office</button><button data-v="fun">Fun room</button><button data-v="kitchen">Kitchen</button><button id="spd" aria-label="Simulation speed">1x</button>
+</nav>
+<div id="load">Setting up the office…</div>
+<script>
+(function () {
+  var files = ['https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js', 'js/core.js', 'js/world.js', 'js/characters.js', 'js/pool.js', 'js/main.js'];
+  function load(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('Could not load ' + src)); }; document.body.appendChild(s);
+    });
+  }
+  var fonts = Promise.race([
+    Promise.all([document.fonts.load('600 40px Fredoka'), document.fonts.load('500 24px Inter')]),
+    new Promise(function (r) { setTimeout(r, 2500); })
+  ]);
+  fonts.catch(function () {}).then(function () {
+    return files.reduce(function (p, f) { return p.then(function () { return load(f); }); }, Promise.resolve());
+  }).catch(function (e) { var l = document.getElementById('load'); if (l) l.textContent = 'The office could not load. Check your connection and reload.'; console.error(e); });
+})();
+</script>
+</body>
+</html>
